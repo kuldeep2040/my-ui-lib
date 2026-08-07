@@ -1,11 +1,11 @@
-# @ks/my-ui-lib
+# @kuldeep2040/my-ui-lib
 
 A small React component library — accessible, themeable, zero runtime
 dependencies. TypeScript, built with tsup, styled with plain CSS and design
 tokens.
 
 ```bash
-npm install @ks/my-ui-lib
+npm install @kuldeep2040/my-ui-lib
 ```
 
 Built to stay cheap as it grows: adding component number fifty costs the same as
@@ -139,16 +139,16 @@ be driven by handing `onKeyDown` a plain object, with no rendering at all.
 ## Consuming it
 
 ```tsx
-import { Autocomplete, Button, Card, Modal } from '@ks/my-ui-lib';
-import '@ks/my-ui-lib/styles.css';
+import { Autocomplete, Button, Card, Modal } from '@kuldeep2040/my-ui-lib';
+import '@kuldeep2040/my-ui-lib/styles.css';
 ```
 
 Or pull a single component and only its CSS — this matters most for CommonJS
 consumers, which cannot tree-shake the barrel at all:
 
 ```tsx
-import { Button } from '@ks/my-ui-lib/button';
-import '@ks/my-ui-lib/button/styles.css';
+import { Button } from '@kuldeep2040/my-ui-lib/button';
+import '@kuldeep2040/my-ui-lib/button/styles.css';
 ```
 
 Both ESM `import` and CJS `require` work, with correct types for each under

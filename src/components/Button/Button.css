@@ -1,0 +1,76 @@
+/* Button — consumes tokens only; defines no raw colours of its own. */
+.uilib-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font: inherit;
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--uilib-radius);
+  cursor: pointer;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+/* Keyboard focus only — avoids the ring on mouse clicks. */
+.uilib-btn:focus-visible {
+  outline: none;
+  box-shadow: var(--uilib-ring);
+}
+
+.uilib-btn--primary {
+  background: var(--uilib-primary);
+  color: var(--uilib-text-inverse);
+}
+.uilib-btn--primary:hover:not(:disabled) {
+  background: var(--uilib-primary-hover);
+}
+
+.uilib-btn--secondary {
+  background: var(--uilib-surface);
+  color: var(--uilib-text);
+  border-color: var(--uilib-border);
+}
+.uilib-btn--secondary:hover:not(:disabled) {
+  border-color: var(--uilib-border-hover);
+}
+
+.uilib-btn--ghost {
+  background: transparent;
+  color: var(--uilib-primary);
+}
+.uilib-btn--ghost:hover:not(:disabled) {
+  background: var(--uilib-primary-subtle);
+}
+
+.uilib-btn--danger {
+  background: var(--uilib-danger);
+  color: var(--uilib-text-inverse);
+}
+.uilib-btn--danger:hover:not(:disabled) {
+  background: var(--uilib-danger-hover);
+}
+
+.uilib-btn--sm {
+  padding: 4px 10px;
+  font-size: 14px;
+}
+.uilib-btn--md {
+  padding: 8px 16px;
+  font-size: 15px;
+}
+.uilib-btn--lg {
+  padding: 12px 22px;
+  font-size: 17px;
+}
+
+.uilib-btn--block {
+  display: flex;
+  width: 100%;
+}
+
+.uilib-btn:disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}

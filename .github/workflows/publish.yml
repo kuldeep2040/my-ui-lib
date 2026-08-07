@@ -1,0 +1,45 @@
+name: Publish
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+  # Required for npm provenance: npm exchanges this OIDC token for a signed
+  # attestation linking the tarball to this workflow run. Without it,
+  # `--provenance` fails rather than silently degrading.
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          # This is what writes the .npmrc that reads NODE_AUTH_TOKEN. Omit it
+          # and the token is ignored — publish then fails as an anonymous user.
+          registry-url: https://registry.npmjs.org
+
+      - run: npm ci
+
+      # A tag is the only trigger, so a mismatched tag would publish a version
+      # nobody asked for — and npm versions are immutable once published.
+      - name: Verify tag matches package.json
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG="$(node -p "require('./package.json').version")"
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::tag v$TAG does not match package.json version $PKG"
+            exit 1
+          fi
+
+      - run: npm run check
+
+      # prepublishOnly rebuilds dist; access comes from publishConfig.
+      - run: npm publish --provenance
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

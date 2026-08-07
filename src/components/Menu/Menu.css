@@ -1,0 +1,490 @@
+/* Menu — consumes tokens only; defines no raw colours of its own. */
+
+/*
+ * The positioning context for the dropdown. Zero-dependency popovers are
+ * in-flow: the dropdown is absolutely positioned against this wrapper, exactly
+ * as Autocomplete's listbox is.
+ */
+.uilib-menu {
+  position: relative;
+  display: inline-block;
+}
+
+/*
+ * A context menu wraps a region rather than a control, and a region is almost
+ * never something you want shrink-wrapped. `:has()` lets the wrapper notice
+ * that for itself; where it is unsupported the rule is skipped and the menu
+ * still works, just sized to its content.
+ */
+.uilib-menu:has(> .uilib-menu__context-target) {
+  display: block;
+}
+
+.uilib-menu__context-target {
+  /* Focusable only so `returnFocus` has a target to return to; never a tab
+     stop, and never a focus ring, because it is not a control. */
+  outline: none;
+}
+
+/* ── Target ───────────────────────────────────────────────────────────────────
+ * Menu.Target styles nothing of its own — it clones onto whatever you hand it.
+ * This class is here for the case where you want a plain target and don't want
+ * to import Button. It is deliberately NOT a copy of `.uilib-btn`: that class
+ * lives in Button.css, and `my-ui-lib/menu/styles.css` has to render correctly
+ * imported on its own.
+ *
+ *   <Menu.Target><button className="uilib-menu__target">Actions</button></Menu.Target>
+ */
+.uilib-menu__target {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-height: 38px;
+  padding: 4px 12px;
+  border: 1px solid var(--uilib-border-strong);
+  border-radius: var(--uilib-radius);
+  background: var(--uilib-surface);
+  color: var(--uilib-text);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.uilib-menu__target:hover:not(:disabled) {
+  border-color: var(--uilib-border-hover);
+  background: var(--uilib-surface-hover);
+}
+
+/* Keyboard focus only, so a mouse press leaves no ring behind. */
+.uilib-menu__target:focus-visible {
+  outline: none;
+  border-color: var(--uilib-primary);
+  box-shadow: var(--uilib-ring);
+}
+
+.uilib-menu__target:disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/* ── Dropdown ─────────────────────────────────────────────────────────────── */
+.uilib-menu__dropdown {
+  position: absolute;
+  z-index: 50;
+  min-width: 11rem;
+  padding: 4px;
+  overflow-y: auto;
+  background: var(--uilib-surface-raised);
+  border: 1px solid var(--uilib-border);
+  border-radius: var(--uilib-radius);
+  box-shadow: var(--uilib-shadow-popover);
+  /* Stops a scroll at the end of the list from scrolling the page behind it. */
+  overscroll-behavior: contain;
+  /* Set inline from the `offset` prop; the fallback keeps a bare stylesheet
+     (no React, e.g. a static mock-up) rendering at the original gap. */
+  --uilib-menu-offset: 4px;
+  animation: uilib-menu-in 120ms ease-out;
+}
+
+/*
+ * `keepMounted` leaves the dropdown in the DOM between openings. The `hidden`
+ * attribute is what hides it — stated explicitly because the rules above set
+ * `display`, and a bare `[hidden]` would lose to them on specificity.
+ */
+.uilib-menu__dropdown[hidden] {
+  display: none;
+}
+
+/* ── Side ─────────────────────────────────────────────────────────────────────
+ * Each side pins the dropdown to the opposite edge of the wrapper and pushes it
+ * clear by the offset.
+ */
+.uilib-menu__dropdown--down {
+  top: calc(100% + var(--uilib-menu-offset));
+  /* Grow away from the target, so the scale reads as "opening from" it. */
+  transform-origin: top;
+}
+
+/* Flipped above the target when there isn't room below. */
+.uilib-menu__dropdown--up {
+  bottom: calc(100% + var(--uilib-menu-offset));
+  transform-origin: bottom;
+}
+
+.uilib-menu__dropdown--right {
+  left: calc(100% + var(--uilib-menu-offset));
+  transform-origin: left;
+}
+
+.uilib-menu__dropdown--left {
+  right: calc(100% + var(--uilib-menu-offset));
+  transform-origin: right;
+}
+
+/* ── Alignment ────────────────────────────────────────────────────────────────
+ * Alignment pins one edge and lets the dropdown grow away from it, rather than
+ * setting both. A menu is usually wider than its target, so stretching it to
+ * both edges would either squash the items or force the target wide.
+ *
+ * The classes are scoped by side because the axis they act on flips: alongside
+ * a vertical side `start` means the left edge, alongside a horizontal one it
+ * means the top.
+ *
+ * Centring uses the standalone `translate` property, not `transform`. The
+ * open animation below owns `transform`, and a single `transform` declaration
+ * would have to carry both — so the two would overwrite each other.
+ */
+.uilib-menu__dropdown--down.uilib-menu__dropdown--start,
+.uilib-menu__dropdown--up.uilib-menu__dropdown--start {
+  left: 0;
+}
+
+.uilib-menu__dropdown--down.uilib-menu__dropdown--end,
+.uilib-menu__dropdown--up.uilib-menu__dropdown--end {
+  right: 0;
+}
+
+.uilib-menu__dropdown--down.uilib-menu__dropdown--center,
+.uilib-menu__dropdown--up.uilib-menu__dropdown--center {
+  left: 50%;
+  translate: -50% 0;
+}
+
+.uilib-menu__dropdown--left.uilib-menu__dropdown--start,
+.uilib-menu__dropdown--right.uilib-menu__dropdown--start {
+  top: 0;
+}
+
+.uilib-menu__dropdown--left.uilib-menu__dropdown--end,
+.uilib-menu__dropdown--right.uilib-menu__dropdown--end {
+  bottom: 0;
+}
+
+.uilib-menu__dropdown--left.uilib-menu__dropdown--center,
+.uilib-menu__dropdown--right.uilib-menu__dropdown--center {
+  top: 50%;
+  translate: 0 -50%;
+}
+
+/*
+ * Opened by right-click, so it hangs off the pointer instead of off an edge.
+ * Last and unconditional: the side and alignment classes are still applied by
+ * the variant mapper, and their `top`/`left`/`bottom`/`right` must all lose.
+ */
+.uilib-menu__dropdown--anchored {
+  top: var(--uilib-menu-y, 0);
+  left: var(--uilib-menu-x, 0);
+  right: auto;
+  bottom: auto;
+  translate: none;
+  transform-origin: top left;
+}
+
+/* ── Radius / shadow ──────────────────────────────────────────────────────────
+ * Named for this library's tokens rather than a t-shirt scale, so there is no
+ * second vocabulary to map onto the first.
+ */
+.uilib-menu__dropdown--radius-sm {
+  border-radius: var(--uilib-radius-sm);
+}
+.uilib-menu__dropdown--radius-md {
+  border-radius: var(--uilib-radius);
+}
+.uilib-menu__dropdown--radius-lg {
+  border-radius: var(--uilib-radius-lg);
+}
+.uilib-menu__dropdown--radius-pill {
+  border-radius: var(--uilib-radius-pill);
+}
+
+.uilib-menu__dropdown--shadow-none {
+  box-shadow: none;
+}
+.uilib-menu__dropdown--shadow-card {
+  box-shadow: var(--uilib-shadow-card);
+}
+.uilib-menu__dropdown--shadow-popover {
+  box-shadow: var(--uilib-shadow-popover);
+}
+
+/* ── Items ────────────────────────────────────────────────────────────────── */
+.uilib-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 6px 8px;
+  /* Reset the <button> the item is built on, so it reads as a row. */
+  border: 0;
+  border-radius: var(--uilib-radius-sm);
+  background: transparent;
+  color: var(--uilib-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+/*
+ * :focus, not :focus-visible. In a menu, focus IS the cursor — it is moved by
+ * arrow keys, by typeahead and by hover, so the row holding it must always be
+ * visible. Hiding it for pointer users would leave the menu looking inert while
+ * the keyboard was still driving it.
+ */
+.uilib-menu__item:focus {
+  outline: none;
+  background: var(--uilib-surface-active);
+}
+
+/* ── Item colours ─────────────────────────────────────────────────────────────
+ * Semantic token names, not palette names: this library has `--uilib-danger`,
+ * not a red scale, so `color="danger"` is what Mantine's `color="red"` becomes.
+ */
+.uilib-menu__item--primary {
+  color: var(--uilib-primary);
+}
+.uilib-menu__item--primary:focus {
+  background: var(--uilib-primary-subtle);
+}
+
+.uilib-menu__item--danger {
+  color: var(--uilib-danger);
+}
+.uilib-menu__item--danger:focus {
+  background: var(--uilib-danger-subtle);
+}
+
+.uilib-menu__item--success {
+  color: var(--uilib-success);
+}
+.uilib-menu__item--success:focus {
+  background: var(--uilib-success-subtle);
+}
+
+.uilib-menu__item--warning {
+  color: var(--uilib-warning);
+}
+.uilib-menu__item--warning:focus {
+  background: var(--uilib-warning-subtle);
+}
+
+.uilib-menu__item--info {
+  color: var(--uilib-info);
+}
+.uilib-menu__item--info:focus {
+  background: var(--uilib-info-subtle);
+}
+
+/*
+ * Keyed off the ARIA attribute rather than a class: `aria-disabled` is what the
+ * component already sets, so there is no second flag to keep in sync with it.
+ */
+.uilib-menu__item[aria-disabled='true'] {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/* Disabled items are skipped by the keyboard, so never show one highlighted. */
+.uilib-menu__item[aria-disabled='true']:focus {
+  background: transparent;
+}
+
+/* A submenu row stays highlighted while its submenu is open, so the trail from
+   the parent menu into the child is visible. */
+.uilib-menu__sub[data-opened] > .uilib-menu__item--sub {
+  background: var(--uilib-surface-active);
+}
+
+/* ── Item slots ───────────────────────────────────────────────────────────── */
+/*
+ * Fixed width, present whether or not it holds a glyph: this is what keeps the
+ * labels of ticked and unticked rows on the same left edge.
+ */
+.uilib-menu__indicator {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--uilib-text-muted);
+}
+
+.uilib-menu__indicator > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* A ticked box uses the brand colour; a plain leading section stays muted. */
+.uilib-menu__item[aria-checked='true'] .uilib-menu__indicator {
+  color: var(--uilib-primary);
+}
+
+.uilib-menu__section {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--uilib-text-muted);
+}
+
+.uilib-menu__section--left {
+  width: 1.1em;
+  height: 1.1em;
+  justify-content: center;
+}
+
+.uilib-menu__section--left > svg {
+  width: 100%;
+  height: 100%;
+}
+
+.uilib-menu__section--right {
+  padding-left: 16px;
+  font-size: 0.85em;
+  /* Tabular figures so a column of shortcuts doesn't jitter. */
+  font-variant-numeric: tabular-nums;
+}
+
+.uilib-menu__label {
+  flex: 1 1 auto;
+  /* Without min-width:0 a long label refuses to shrink and widens the dropdown
+     past its container instead of truncating. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uilib-menu__chevron {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+.uilib-menu__chevron > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Labels / dividers ────────────────────────────────────────────────────── */
+.uilib-menu__label-row {
+  padding: 6px 8px 2px;
+  color: var(--uilib-text-muted);
+  font-size: 0.8em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.uilib-menu__divider {
+  /* Reset the <hr>'s default 3D border and margins. */
+  margin: 4px 0;
+  border: 0;
+  border-top: 1px solid var(--uilib-border);
+}
+
+/* ── Search ───────────────────────────────────────────────────────────────── */
+.uilib-menu__search {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  /* Sits above the rows it filters, so it keeps its own separating line. */
+  margin-bottom: 4px;
+  padding: 6px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--uilib-border);
+  background: transparent;
+  color: var(--uilib-text);
+  font: inherit;
+  font-size: 0.95em;
+}
+
+.uilib-menu__search::placeholder {
+  color: var(--uilib-text-muted);
+}
+
+/*
+ * No focus ring. The search box holds focus for as long as the menu is open, so
+ * a ring would be permanent decoration rather than a signal — and the row
+ * highlight is already what shows where the keyboard is pointing.
+ */
+.uilib-menu__search:focus {
+  outline: none;
+}
+
+/* ── Submenus ─────────────────────────────────────────────────────────────── */
+.uilib-menu__sub {
+  position: relative;
+  --uilib-menu-sub-offset: 4px;
+}
+
+.uilib-menu__sub-dropdown {
+  /* Overlaps the parent row's padding so the two menus read as one surface. */
+  top: -5px;
+  max-height: var(--uilib-menu-sub-max-height, 300px);
+}
+
+.uilib-menu__sub-dropdown--right {
+  left: calc(100% + var(--uilib-menu-sub-offset));
+  transform-origin: top left;
+}
+
+.uilib-menu__sub-dropdown--left {
+  right: calc(100% + var(--uilib-menu-sub-offset));
+  transform-origin: top right;
+}
+
+/*
+ * The zero-dependency stand-in for floating-ui's safe polygon.
+ *
+ * Travelling from the parent row to the submenu crosses the offset gap, and a
+ * pointer that leaves `.uilib-menu__sub` starts the close timer. This strip is
+ * a transparent extension of the submenu covering exactly that gap, so the
+ * pointer never actually leaves. It cannot handle a wide diagonal sweep the way
+ * a real polygon does — `closeDelay` covers the rest.
+ */
+.uilib-menu__sub-dropdown::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: var(--uilib-menu-sub-offset);
+}
+
+.uilib-menu__sub-dropdown--right::before {
+  left: calc(-1 * var(--uilib-menu-sub-offset));
+}
+
+.uilib-menu__sub-dropdown--left::before {
+  right: calc(-1 * var(--uilib-menu-sub-offset));
+}
+
+/* ── Open animation ───────────────────────────────────────────────────────────
+ * Enter only, and deliberately so. An exit animation would mean keeping the
+ * dropdown mounted after `opened` went false — and a menu left in the DOM is a
+ * set of tab stops and duplicate ids, which is exactly what unmounting it
+ * avoids. The 120ms here is short enough that no one waits for it.
+ */
+@keyframes uilib-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/*
+ * A popover appearing is a change of context, not decoration, so the motion is
+ * dropped rather than replaced — unlike Loader, where the animation IS the
+ * content. It still appears; it just arrives immediately.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .uilib-menu__dropdown {
+    animation: none;
+  }
+}

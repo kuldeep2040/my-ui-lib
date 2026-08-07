@@ -1,0 +1,292 @@
+/*
+ * Loader — consumes tokens only; defines no raw colours of its own.
+ *
+ * One colour source drives all three shapes: `--uilib-loader-color`, set by the
+ * tone classes. Every rule below derives from it — the arc, the dots, the bar's
+ * fill and each of their tracks — so a new tone is one declaration rather than a
+ * selector per shape.
+ */
+
+.uilib-loader {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  color: var(--uilib-text);
+  font: inherit;
+  /* Track shade shared by the spinner's ring and the bar's groove. Derived, so
+     it retints with the tone instead of being a fourth hard-coded grey. */
+  --uilib-loader-track: color-mix(
+    in srgb,
+    var(--uilib-loader-color) 20%,
+    transparent
+  );
+}
+
+/* Only present when there is visible text — an unlabelled loader is just the
+   indicator, with no gap to account for. */
+.uilib-loader--labelled {
+  gap: 8px;
+}
+
+/* ── Tone ─────────────────────────────────────────────────────────────────── */
+.uilib-loader--primary {
+  --uilib-loader-color: var(--uilib-primary);
+}
+
+/* Inherits from whatever encloses it — the in-a-Button case. */
+.uilib-loader--current {
+  --uilib-loader-color: currentColor;
+}
+
+.uilib-loader--muted {
+  --uilib-loader-color: var(--uilib-text-muted);
+}
+
+/* ── Size ─────────────────────────────────────────────────────────────────────
+ * Four numbers per step rather than one scaled value: a 2px ring stroke and a
+ * 3px bar are not the same measurement, and deriving them from a single token
+ * would need arithmetic that reads worse than stating them.
+ */
+.uilib-loader--sm {
+  --uilib-loader-ring: 14px;
+  --uilib-loader-stroke: 2px;
+  --uilib-loader-dot: 4px;
+  --uilib-loader-bar: 3px;
+  font-size: 13px;
+}
+.uilib-loader--md {
+  --uilib-loader-ring: 20px;
+  --uilib-loader-stroke: 2px;
+  --uilib-loader-dot: 6px;
+  --uilib-loader-bar: 4px;
+  font-size: 15px;
+}
+.uilib-loader--lg {
+  --uilib-loader-ring: 32px;
+  --uilib-loader-stroke: 3px;
+  --uilib-loader-dot: 9px;
+  --uilib-loader-bar: 6px;
+  font-size: 17px;
+}
+
+/* ── Spinner ──────────────────────────────────────────────────────────────────
+ * Drawn with a border rather than an SVG arc or a conic-gradient mask: a ring
+ * with one contrasting edge needs no extra markup, no mask support and no
+ * viewBox maths, and it scales from a single width.
+ */
+.uilib-loader--spinner .uilib-loader__indicator {
+  display: block;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: var(--uilib-loader-ring);
+  height: var(--uilib-loader-ring);
+  border: var(--uilib-loader-stroke) solid var(--uilib-loader-track);
+  /* The one visible arc. Rotating a ring that is uniform would look static. */
+  border-top-color: var(--uilib-loader-color);
+  border-radius: 50%;
+  animation: uilib-loader-spin 700ms linear infinite;
+}
+
+/* ── Dots ─────────────────────────────────────────────────────────────────── */
+.uilib-loader--dots .uilib-loader__indicator {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  /* Proportional to the dots, so the group stays balanced at every size. */
+  gap: calc(var(--uilib-loader-dot) * 0.66);
+}
+
+.uilib-loader__dot {
+  display: block;
+  width: var(--uilib-loader-dot);
+  height: var(--uilib-loader-dot);
+  border-radius: 50%;
+  background: var(--uilib-loader-color);
+  animation: uilib-loader-pulse 1.2s ease-in-out infinite;
+}
+
+/*
+ * Staggered starts are the whole effect — without the delays all three pulse
+ * together and it reads as one blinking blob rather than travelling motion.
+ */
+.uilib-loader__dot:nth-child(2) {
+  animation-delay: 160ms;
+}
+
+.uilib-loader__dot:nth-child(3) {
+  animation-delay: 320ms;
+}
+
+/* ── Bar ──────────────────────────────────────────────────────────────────── */
+/*
+ * The bar is the one shape that is inherently block-level: it spans its
+ * container, so a visible label stacks beneath it rather than sitting alongside.
+ */
+.uilib-loader--bar {
+  flex-direction: column;
+  align-items: stretch;
+  width: 100%;
+}
+
+.uilib-loader--bar .uilib-loader__indicator {
+  display: block;
+  width: 100%;
+  height: var(--uilib-loader-bar);
+  /* Clips the fill as it slides past either end of the groove. */
+  overflow: hidden;
+  background: var(--uilib-loader-track);
+  border-radius: var(--uilib-radius-pill);
+}
+
+.uilib-loader__fill {
+  display: block;
+  /* 40% of the track: the travel distance in the keyframes below is expressed
+     as a multiple of THIS width, so the two numbers are a pair. */
+  width: 40%;
+  height: 100%;
+  background: var(--uilib-loader-color);
+  border-radius: inherit;
+  animation: uilib-loader-slide 1.4s ease-in-out infinite;
+}
+
+/* ── Label ────────────────────────────────────────────────────────────────── */
+.uilib-loader__label {
+  color: var(--uilib-text-muted);
+  line-height: 1.4;
+}
+
+/* The bar's label sits under it, so it needs breathing room, not a flex gap. */
+.uilib-loader--bar .uilib-loader__label {
+  margin-top: 6px;
+}
+
+/* ── Overlay ──────────────────────────────────────────────────────────────── */
+/*
+ * Covers the nearest positioned ancestor. `.uilib-loader-host` below is that
+ * ancestor when you have nothing else to hang it on — without one, `absolute`
+ * resolves against the page and the scrim covers the whole viewport.
+ */
+.uilib-loader--overlay {
+  position: absolute;
+  z-index: 10;
+  inset: 0;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  /* Not --uilib-backdrop, which is the modal's heavy dim: this scrim sits over
+     content the user is still meant to see behind it. */
+  background: color-mix(in srgb, var(--uilib-surface) 72%, transparent);
+}
+
+/* An overlaid bar should stay a centred strip, not stretch to the full width. */
+.uilib-loader--overlay.uilib-loader--bar {
+  align-items: center;
+}
+
+.uilib-loader--overlay.uilib-loader--bar .uilib-loader__indicator {
+  width: min(60%, 220px);
+}
+
+.uilib-loader-host {
+  position: relative;
+}
+
+/* ── Keyframes ────────────────────────────────────────────────────────────── */
+@keyframes uilib-loader-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes uilib-loader-pulse {
+  /* Held low across most of the cycle so each dot has a distinct beat rather
+     than a continuous throb. */
+  0%,
+  80%,
+  100% {
+    opacity: 0.28;
+    transform: scale(0.72);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes uilib-loader-slide {
+  from {
+    /* Fully clear of the left edge. */
+    transform: translateX(-100%);
+  }
+  to {
+    /* 250% of a 40%-wide fill is 100% of the track, so it exits flush right. */
+    transform: translateX(250%);
+  }
+}
+
+@keyframes uilib-loader-breathe {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ── Reduced motion ───────────────────────────────────────────────────────────
+ * `animation: none` is the wrong answer here, and it is the tempting one.
+ *
+ * A loader IS its animation: frozen, the spinner is a ring with one oddly darker
+ * edge and the bar is a fill stopped at 40%, both of which say "broken" rather
+ * than "working". So the motion is replaced rather than removed — a slow opacity
+ * breath, which carries no vestibular risk — and the two shapes that only make
+ * sense mid-travel are squared up: the arc becomes a complete ring, the sliding
+ * fill becomes a full-width bar.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .uilib-loader--spinner .uilib-loader__indicator,
+  .uilib-loader__dot,
+  .uilib-loader__fill {
+    animation: uilib-loader-breathe 1.8s ease-in-out infinite;
+  }
+
+  /* No stagger: with nothing travelling, offset beats just look like a fault. */
+  .uilib-loader__dot:nth-child(2),
+  .uilib-loader__dot:nth-child(3) {
+    animation-delay: 0ms;
+  }
+
+  .uilib-loader--spinner .uilib-loader__indicator {
+    border-color: var(--uilib-loader-color);
+  }
+
+  .uilib-loader__fill {
+    width: 100%;
+    transform: none;
+  }
+}
+
+/* ── Forced colours ───────────────────────────────────────────────────────────
+ * Windows high-contrast mode replaces author colours, which flattens the arc
+ * against its own track and the fill against its groove. Motion still conveys
+ * "in progress", so all these rules have to restore is the contrast between the
+ * moving part and the part it moves over.
+ */
+@media (forced-colors: active) {
+  .uilib-loader--spinner .uilib-loader__indicator {
+    border-color: ButtonBorder;
+    border-top-color: Highlight;
+  }
+
+  .uilib-loader__dot,
+  .uilib-loader__fill {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+
+  .uilib-loader--bar .uilib-loader__indicator {
+    border: 1px solid ButtonBorder;
+  }
+
+  /* A translucent scrim becomes opaque, hiding what it was meant to veil. */
+  .uilib-loader--overlay {
+    background: Canvas;
+  }
+}

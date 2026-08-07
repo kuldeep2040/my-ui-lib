@@ -1,0 +1,167 @@
+/* Card — consumes tokens only; defines no raw colours of its own. */
+
+.uilib-card {
+  display: block;
+  box-sizing: border-box;
+  background: var(--uilib-surface);
+  color: var(--uilib-text);
+  /*
+   * Overflow is NOT clipped here — see `.uilib-card--clip`. Clipping every card
+   * would cut off popovers opened inside one (an Autocomplete in a card-shaped
+   * form), so it is applied only when the card actually contains media.
+   */
+  /* Reset for the <a> and <button> forms, so a clickable card doesn't inherit
+     link underlines or the browser's button chrome. */
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  border: 0;
+}
+
+/* ── Variants ─────────────────────────────────────────────────────────────── */
+.uilib-card--outlined {
+  border: 1px solid var(--uilib-border);
+}
+
+.uilib-card--elevated {
+  border: 1px solid transparent;
+  box-shadow: var(--uilib-shadow-card);
+}
+
+.uilib-card--filled {
+  border: 1px solid transparent;
+  background: var(--uilib-surface-muted);
+}
+
+/* ── Radius ───────────────────────────────────────────────────────────────── */
+.uilib-card--radius-none {
+  border-radius: 0;
+}
+.uilib-card--radius-sm {
+  border-radius: var(--uilib-radius-sm);
+}
+.uilib-card--radius-md {
+  border-radius: var(--uilib-radius);
+}
+.uilib-card--radius-lg {
+  border-radius: var(--uilib-radius-lg);
+}
+
+/* ── Padding (root only; switched off when sections are used) ─────────────── */
+.uilib-card--pad-none {
+  padding: 0;
+}
+.uilib-card--pad-sm {
+  padding: 10px;
+}
+.uilib-card--pad-md {
+  padding: 16px;
+}
+.uilib-card--pad-lg {
+  padding: 24px;
+}
+
+.uilib-card--block {
+  width: 100%;
+}
+
+/* Added automatically when a Card.Media child is present, so media is cut to
+   the card's rounded corners. */
+.uilib-card--clip {
+  overflow: hidden;
+}
+
+/* ── Clickable ────────────────────────────────────────────────────────────── */
+.uilib-card--interactive {
+  cursor: pointer;
+  /* Only the properties that change, so we don't animate layout. */
+  transition:
+    border-color 120ms ease,
+    box-shadow 120ms ease,
+    background-color 120ms ease;
+}
+
+.uilib-card--interactive:hover:not(:disabled) {
+  border-color: var(--uilib-border-hover);
+}
+
+.uilib-card--interactive.uilib-card--elevated:hover:not(:disabled) {
+  box-shadow: var(--uilib-shadow-popover);
+}
+
+/* Keyboard focus only, so a mouse click doesn't leave a ring behind. */
+.uilib-card--interactive:focus-visible {
+  outline: none;
+  border-color: var(--uilib-primary);
+  box-shadow: var(--uilib-ring);
+}
+
+.uilib-card--interactive:disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/* ── Sections ─────────────────────────────────────────────────────────────── */
+.uilib-card__header {
+  padding: 14px 16px;
+}
+
+.uilib-card__body {
+  padding: 16px;
+}
+
+.uilib-card__footer {
+  padding: 14px 16px;
+}
+
+/*
+ * A header immediately followed by a body reads as one block, so the doubled
+ * vertical padding between them is removed.
+ */
+.uilib-card__header + .uilib-card__body {
+  padding-top: 0;
+}
+
+.uilib-card__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--uilib-text);
+}
+
+/* Separators are opt-in via `divided`, so the default card stays quiet. */
+.uilib-card--divided .uilib-card__header {
+  border-bottom: 1px solid var(--uilib-border);
+}
+
+.uilib-card--divided .uilib-card__footer {
+  border-top: 1px solid var(--uilib-border);
+}
+
+/* With a divider present the collapsed padding would look cramped. */
+.uilib-card--divided .uilib-card__header + .uilib-card__body {
+  padding-top: 16px;
+}
+
+/* ── Media ────────────────────────────────────────────────────────────────── */
+.uilib-card__media {
+  display: block;
+  /* No padding: media is meant to reach the card's edges. The root's
+     `overflow: hidden` is what rounds its corners. */
+  background: var(--uilib-surface-muted);
+  line-height: 0;
+}
+
+.uilib-card__media > img,
+.uilib-card__media > video,
+.uilib-card__media > picture > img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* A divided card shouldn't draw a line against a photo edge. */
+.uilib-card--divided .uilib-card__media + .uilib-card__header {
+  border-top: 1px solid var(--uilib-border);
+}

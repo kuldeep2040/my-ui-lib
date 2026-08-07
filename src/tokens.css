@@ -1,0 +1,203 @@
+/*
+ * Design tokens — the single source of truth for the library's look.
+ *
+ * Every component stylesheet consumes these variables and defines no raw
+ * colours or radii of its own. That is what keeps theming to one file no
+ * matter how many components exist: a consumer overrides `--uilib-primary`
+ * once and the whole library follows.
+ *
+ * ── How dark mode resolves ──────────────────────────────────────────────
+ * Three layers, in this order:
+ *
+ *   1. :root                                     light values (the default)
+ *   2. @media (prefers-color-scheme: dark)       follow the OS…
+ *      :root:not([data-theme='light'])           …unless light was chosen
+ *   3. :root[data-theme='dark']                  an explicit choice always wins
+ *
+ * The `:not([data-theme='light'])` in layer 2 is what makes the override work
+ * in BOTH directions: a user on a dark OS can still force light mode.
+ *
+ * The dark values are written out twice, which is deliberate. CSS has no way
+ * to share a declaration block between a media query and a plain selector, and
+ * `light-dark()` would do it in one pass but silently leaves every token
+ * invalid on older browsers — an unstyled library is a worse failure than
+ * thirty duplicated lines.
+ */
+
+:root {
+  /* Lets native UI (scrollbars, date pickers, form controls) follow the theme. */
+  color-scheme: light;
+
+  /* ── Brand ─────────────────────────────────────────────────────── */
+  --uilib-primary: #4f46e5;
+  --uilib-primary-hover: #4338ca;
+  --uilib-primary-subtle: #eef2ff;
+
+  /* ── Destructive ───────────────────────────────────────────────── */
+  --uilib-danger: #dc2626;
+  --uilib-danger-hover: #b91c1c;
+  --uilib-danger-subtle: #fef2f2;
+
+  /* ── Status ─────────────────────────────────────────────────────── */
+  /* Alert's other three severities — `danger` above doubles as the fourth, so an
+     error banner matches an invalid field. Each `-subtle` is a tint quiet enough
+     to carry --uilib-text at full contrast; the solid value is for icons and
+     edges, never for text sitting on the tint. */
+  --uilib-success: #16a34a;
+  --uilib-success-subtle: #f0fdf4;
+  --uilib-warning: #d97706;
+  --uilib-warning-subtle: #fffbeb;
+  --uilib-info: #0284c7;
+  --uilib-info-subtle: #f0f9ff;
+
+  /* ── Text ──────────────────────────────────────────────────────── */
+  --uilib-text: #1f2937;
+  --uilib-text-muted: #6b7280;
+  /* Text drawn ON a filled brand surface. Flips with the theme, because a
+     light-indigo button in dark mode needs DARK text to stay readable. */
+  --uilib-text-inverse: #ffffff;
+
+  /* ── Surfaces ──────────────────────────────────────────────────── */
+  --uilib-surface: #ffffff;
+  /* Floating things: popovers, listboxes, menus. */
+  --uilib-surface-raised: #ffffff;
+  /* Recessed things: input fields. */
+  --uilib-surface-sunken: #ffffff;
+  --uilib-surface-hover: #f9fafb;
+  /* The keyboard-highlighted row in a listbox. */
+  --uilib-surface-active: #eef2ff;
+  /* A gently tinted panel — the "filled" Card variant. */
+  --uilib-surface-muted: #f4f5f7;
+  /* The dim behind a modal. A token so an explicit `data-theme` choice carries
+     it along with every other colour, rather than leaving it on the OS setting. */
+  --uilib-backdrop: rgb(0 0 0 / 0.5);
+
+  /* ── Lines ─────────────────────────────────────────────────────── */
+  --uilib-border: #e5e7eb;
+  /* Inputs need more contrast than cards to read as editable. */
+  --uilib-border-strong: #d1d5db;
+  --uilib-border-hover: #cbd1da;
+  --uilib-border-invalid: #dc2626;
+
+  /* ── Chips / tags (multi-select) ───────────────────────────────── */
+  --uilib-chip-bg: #eef2ff;
+  --uilib-chip-text: #3730a3;
+
+  /* ── Shape ─────────────────────────────────────────────────────── */
+  --uilib-radius-sm: 4px;
+  --uilib-radius: 8px;
+  --uilib-radius-lg: 12px;
+  --uilib-radius-pill: 999px;
+
+  /* ── Elevation ─────────────────────────────────────────────────── */
+  /* Cards sit close to the page; popovers float well above it. */
+  --uilib-shadow-card:
+    0 1px 2px 0 rgb(0 0 0 / 0.05), 0 1px 3px 0 rgb(0 0 0 / 0.08);
+  --uilib-shadow-popover:
+    0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+
+  /* ── Focus ring — shared by every interactive component ────────── */
+  /* Derived from --uilib-primary, so it retints automatically. */
+  --uilib-ring: 0 0 0 3px
+    color-mix(in srgb, var(--uilib-primary) 35%, transparent);
+
+  /* ── States ────────────────────────────────────────────────────── */
+  --uilib-disabled-opacity: 0.55;
+}
+
+/* Layer 2 — follow the OS, unless light was explicitly chosen. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    color-scheme: dark;
+
+    --uilib-primary: #818cf8;
+    --uilib-primary-hover: #a5b4fc;
+    --uilib-primary-subtle: #1e1b4b;
+
+    --uilib-danger: #f87171;
+    --uilib-danger-hover: #fca5a5;
+    --uilib-danger-subtle: #2a1215;
+
+    /* Lightened accents with deeply darkened tints — the light-mode pairing
+       inverted, so --uilib-text stays readable on the panel either way. */
+    --uilib-success: #4ade80;
+    --uilib-success-subtle: #0f2417;
+    --uilib-warning: #fbbf24;
+    --uilib-warning-subtle: #2a2008;
+    --uilib-info: #38bdf8;
+    --uilib-info-subtle: #0c2233;
+
+    --uilib-text: #e5e7eb;
+    --uilib-text-muted: #9ca3af;
+    /* Dark text, because the brand surface is now light. */
+    --uilib-text-inverse: #111827;
+
+    --uilib-surface: #111827;
+    --uilib-surface-raised: #1f2937;
+    --uilib-surface-sunken: #0d1420;
+    --uilib-surface-hover: #273244;
+    --uilib-surface-active: #312e81;
+    --uilib-surface-muted: #1a2333;
+    /* Deeper, because a 50% dim does not separate a dark panel from a dark page. */
+    --uilib-backdrop: rgb(0 0 0 / 0.65);
+
+    --uilib-border: #374151;
+    --uilib-border-strong: #4b5563;
+    --uilib-border-hover: #6b7280;
+    --uilib-border-invalid: #f87171;
+
+    --uilib-chip-bg: #312e81;
+    --uilib-chip-text: #e0e7ff;
+
+    /* Shadows need far more opacity to register against a dark surface. */
+    --uilib-shadow-card:
+      0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.3);
+    --uilib-shadow-popover:
+      0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+  }
+}
+
+/* Layer 3 — an explicit choice always wins, on any OS. */
+:root[data-theme='dark'] {
+  color-scheme: dark;
+
+  --uilib-primary: #818cf8;
+  --uilib-primary-hover: #a5b4fc;
+  --uilib-primary-subtle: #1e1b4b;
+
+  --uilib-danger: #f87171;
+  --uilib-danger-hover: #fca5a5;
+  --uilib-danger-subtle: #2a1215;
+
+  --uilib-success: #4ade80;
+  --uilib-success-subtle: #0f2417;
+  --uilib-warning: #fbbf24;
+  --uilib-warning-subtle: #2a2008;
+  --uilib-info: #38bdf8;
+  --uilib-info-subtle: #0c2233;
+
+  --uilib-text: #e5e7eb;
+  --uilib-text-muted: #9ca3af;
+  --uilib-text-inverse: #111827;
+
+  --uilib-surface: #111827;
+  --uilib-surface-raised: #1f2937;
+  --uilib-surface-sunken: #0d1420;
+  --uilib-surface-hover: #273244;
+  --uilib-surface-active: #312e81;
+  --uilib-surface-muted: #1a2333;
+  --uilib-backdrop: rgb(0 0 0 / 0.65);
+
+  --uilib-border: #374151;
+  --uilib-border-strong: #4b5563;
+  --uilib-border-hover: #6b7280;
+  --uilib-border-invalid: #f87171;
+
+  --uilib-chip-bg: #312e81;
+  --uilib-chip-text: #e0e7ff;
+
+  --uilib-shadow-card:
+    0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.3);
+  --uilib-shadow-popover:
+    0 10px 15px -3px rgb(0 0 0 / 0.5), 0 4px 6px -4px rgb(0 0 0 / 0.4);
+}

@@ -1,0 +1,199 @@
+/*
+ * Checkbox — consumes tokens only; defines no raw colours of its own.
+ *
+ * The label/description/error layout comes from `.uilib-field*` in base.css.
+ * Only the control itself lives here.
+ *
+ * The whole visual state machine is CSS reacting to the real input's own
+ * pseudo-classes (:checked, :indeterminate, :disabled, :focus-visible) through
+ * a sibling selector. Nothing here depends on a JS-applied state class, so the
+ * box cannot render out of sync with the control it represents.
+ */
+
+.uilib-checkbox {
+  /* Anchors the visually-hidden input over the box it stands in for. */
+  position: relative;
+  display: inline-flex;
+  /* flex-start, not center: a label that wraps to two lines should keep its
+     box beside the FIRST line, not floating at the midpoint of the block. */
+  align-items: flex-start;
+  gap: 8px;
+  font: inherit;
+  color: var(--uilib-text);
+  cursor: pointer;
+}
+
+/*
+ * Per-size geometry, declared once as a custom property so the input, the box
+ * and the optical alignment below all stay in step from a single number.
+ */
+/* Kept in step with Radio's sizes on purpose: the two appear in the same form,
+   and controls of the same rank rendering at different sizes reads as a bug. */
+.uilib-checkbox--sm {
+  --uilib-checkbox-size: 16px;
+  font-size: 14px;
+}
+.uilib-checkbox--md {
+  --uilib-checkbox-size: 18px;
+  font-size: 15px;
+}
+.uilib-checkbox--lg {
+  --uilib-checkbox-size: 22px;
+  font-size: 17px;
+}
+
+/*
+ * The real control: present, focusable and submittable, just not painted.
+ *
+ * Not `display: none` or `visibility: hidden` — either removes it from the
+ * accessibility tree and the tab order, which is precisely the thing it is here
+ * to provide. It is laid over the box so that native behaviours anchored to the
+ * control's own position (validation bubbles, some AT cursors) land in the
+ * right place.
+ */
+.uilib-checkbox__input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--uilib-checkbox-size);
+  height: var(--uilib-checkbox-size);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.uilib-checkbox__box {
+  /*
+   * Grid, not flex, and with a single named cell: both glyphs are always in the
+   * DOM, so as flex siblings they would each claim the full width, shrink to
+   * half and sit side by side — the tick in the left half, the dash in the
+   * right. Stacking them in one cell is what keeps whichever is visible
+   * centred.
+   */
+  display: inline-grid;
+  grid-template-areas: 'glyph';
+  place-items: center;
+  flex: 0 0 auto;
+  box-sizing: border-box;
+  width: var(--uilib-checkbox-size);
+  height: var(--uilib-checkbox-size);
+  /* Centre the box on the label's first line rather than its top edge. 1.4 is
+     the label's line-height below; max() keeps it from going negative if a
+     consumer sets a font smaller than the box. */
+  margin-top: max(0px, calc((1.4em - var(--uilib-checkbox-size)) / 2));
+  background: var(--uilib-surface-sunken);
+  border: 1px solid var(--uilib-border-strong);
+  border-radius: var(--uilib-radius-sm);
+  /* The tick sits on the filled box once checked, so it needs the colour that
+     reads against a brand surface — and that flips with the theme. */
+  color: var(--uilib-text-inverse);
+}
+
+.uilib-checkbox__label {
+  /* Matches the line-height assumed by the box's margin-top above. */
+  line-height: 1.4;
+}
+
+/*
+ * Helper text under the row, indented to start under the LABEL rather than the
+ * box, so it reads as belonging to the label instead of as a new column.
+ *
+ * The offset is written per size rather than derived from
+ * `--uilib-checkbox-size`: that property is declared on the label, and this
+ * paragraph is the label's sibling, so it is out of the property's inheritance
+ * reach. The adjacent-sibling selector is what picks the right one up.
+ */
+.uilib-checkbox--sm + .uilib-checkbox__description {
+  margin-left: 24px;
+}
+.uilib-checkbox--md + .uilib-checkbox__description {
+  margin-left: 26px;
+}
+.uilib-checkbox--lg + .uilib-checkbox__description {
+  margin-left: 30px;
+}
+
+/* ── State ────────────────────────────────────────────────────────────────
+ * Order matters below: the indeterminate rules come after the checked ones so
+ * that a control which is both renders the dash. "Some children selected" is
+ * the more informative of the two, and showing a tick would claim all of them.
+ */
+
+.uilib-checkbox:hover .uilib-checkbox__input:enabled + .uilib-checkbox__box {
+  border-color: var(--uilib-border-hover);
+}
+
+/* Keyboard focus only — avoids the ring on mouse clicks. */
+.uilib-checkbox__input:focus-visible + .uilib-checkbox__box {
+  border-color: var(--uilib-primary);
+  box-shadow: var(--uilib-ring);
+}
+
+.uilib-checkbox__input:checked + .uilib-checkbox__box,
+.uilib-checkbox__input:indeterminate + .uilib-checkbox__box {
+  background: var(--uilib-primary);
+  border-color: var(--uilib-primary);
+}
+
+/*
+ * Both glyphs are always in the DOM; state decides which one is visible.
+ * They share the box's single grid cell (see the note there), so they overlay
+ * each other instead of competing for width.
+ */
+.uilib-checkbox__check,
+.uilib-checkbox__dash {
+  grid-area: glyph;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.uilib-checkbox__input:checked + .uilib-checkbox__box .uilib-checkbox__check {
+  opacity: 1;
+}
+
+.uilib-checkbox__input:indeterminate
+  + .uilib-checkbox__box
+  .uilib-checkbox__check {
+  opacity: 0;
+}
+
+.uilib-checkbox__input:indeterminate
+  + .uilib-checkbox__box
+  .uilib-checkbox__dash {
+  opacity: 1;
+}
+
+.uilib-checkbox--invalid .uilib-checkbox__box {
+  border-color: var(--uilib-border-invalid);
+}
+
+.uilib-checkbox--invalid
+  .uilib-checkbox__input:focus-visible
+  + .uilib-checkbox__box {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uilib-danger) 35%, transparent);
+}
+
+.uilib-checkbox--disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/*
+ * Windows high-contrast mode replaces every author colour, so a box whose
+ * checked state is conveyed only by `background` becomes indistinguishable from
+ * its unchecked state. `forced-color-adjust: none` on the glyph keeps the tick
+ * visible; the box border is left to the system palette.
+ */
+@media (forced-colors: active) {
+  .uilib-checkbox__check,
+  .uilib-checkbox__dash {
+    forced-color-adjust: none;
+    color: CanvasText;
+  }
+
+  .uilib-checkbox__input:checked + .uilib-checkbox__box,
+  .uilib-checkbox__input:indeterminate + .uilib-checkbox__box {
+    background: Canvas;
+  }
+}

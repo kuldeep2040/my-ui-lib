@@ -1,0 +1,366 @@
+/*
+ * Modal — consumes tokens only.
+ *
+ * Note what is NOT here: no z-index, and no position:fixed. A <dialog> opened
+ * with showModal() lives in the browser's top layer, which paints above every
+ * stacking context on the page. That is the single biggest practical advantage
+ * over a hand-rolled overlay.
+ */
+
+.uilib-modal {
+  /* The dialog element itself is the scroll/centre container; the panel inside
+     holds the visible surface. */
+  display: block;
+  width: 100%;
+  max-width: none;
+  max-height: none;
+  height: 100%;
+  /*
+   * On mobile `100%` resolves against the initial containing block, which is the
+   * LARGE viewport — the height the page would have if the URL bar were
+   * retracted. So the bottom of the dialog, and with it the bottom of the
+   * backdrop-clickable padding, sat behind the browser chrome. `dvh` is the
+   * actually-visible height. Declared second so engines without it keep `100%`.
+   *
+   * `dvh` rather than `svh` because `useScrollLock` freezes the page while the
+   * modal is open — browser chrome cannot retract mid-scroll, so the usual
+   * reason to avoid `dvh` (the element resizing as you scroll) cannot arise.
+   */
+  height: 100dvh;
+  margin: 0;
+  padding: 24px 16px;
+  border: 0;
+  background: transparent;
+  overflow-y: auto;
+  /* The dialog fills the viewport so its padding IS the clickable backdrop
+     region; a press there targets the dialog rather than the panel. */
+}
+
+/* A native dialog is display:none until opened; this keeps that behaviour
+   explicit rather than relying on the UA sheet. */
+.uilib-modal:not([open]) {
+  display: none;
+}
+
+/*
+ * The literal is a fallback, not a second source of truth. `::backdrop` only
+ * began inheriting from its originating element in Chrome 122 / Safari 17.4;
+ * before that `--uilib-backdrop` is simply not visible here, the declaration
+ * would be invalid at computed-value time, and `background-color` would fall
+ * back to its initial `transparent` — i.e. no dim at all. A modal with no
+ * backdrop is a far worse failure than one that misses the dark-mode value, so
+ * the light value is inlined as the floor.
+ *
+ * This also replaces a bare `prefers-color-scheme` query that used to live here.
+ * It was the only one in the library, and it read the OS directly — so the
+ * backdrop was the one colour that ignored an explicit `data-theme` choice and
+ * stayed light while every token around it went dark.
+ */
+.uilib-modal::backdrop {
+  background-color: var(--uilib-backdrop, rgb(0 0 0 / 0.5));
+}
+
+/* ── Panel ────────────────────────────────────────────────────────────────── */
+.uilib-modal__panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  margin: 0 auto;
+  background: var(--uilib-surface-raised);
+  color: var(--uilib-text);
+  border: 1px solid var(--uilib-border);
+  border-radius: var(--uilib-radius-lg);
+  box-shadow: var(--uilib-shadow-popover);
+  /*
+   * NOT `overflow: hidden`, deliberately.
+   *
+   * Clipping here would cut off any in-flow popover opened inside the modal —
+   * an Autocomplete listbox in a form is the obvious case, and "role picker
+   * inside an invite dialog" is far too common to break. The only child that
+   * actually needs its corners clipped is the footer, which has its own
+   * background; it rounds itself below instead.
+   */
+  overflow: visible;
+}
+
+/* The footer is the only section with a background, so it clips its own corners. */
+.uilib-modal__footer:last-child {
+  border-radius: 0 0 var(--uilib-radius-lg) var(--uilib-radius-lg);
+}
+
+/* ── Sizes ────────────────────────────────────────────────────────────────── */
+.uilib-modal--sm .uilib-modal__panel {
+  max-width: 380px;
+}
+.uilib-modal--md .uilib-modal__panel {
+  max-width: 520px;
+}
+.uilib-modal--lg .uilib-modal__panel {
+  max-width: 720px;
+}
+.uilib-modal--xl .uilib-modal__panel {
+  max-width: 960px;
+}
+
+.uilib-modal--fullscreen {
+  padding: 0;
+}
+
+.uilib-modal--fullscreen .uilib-modal__panel {
+  max-width: none;
+  min-height: 100%;
+  border: 0;
+  border-radius: 0;
+}
+
+.uilib-modal--fullscreen .uilib-modal__footer:last-child {
+  border-radius: 0;
+}
+
+/* ── Vertical placement ───────────────────────────────────────────────────── */
+/*
+ * Default: near the top. A dialog whose height changes (a form revealing an
+ * error) jumps around less when it is top-anchored than when centred.
+ */
+.uilib-modal--centered {
+  display: flex;
+}
+
+.uilib-modal--centered .uilib-modal__panel {
+  /*
+   * `margin: auto` rather than `align-items: center`, and the difference only
+   * shows once the panel is taller than the viewport. `align-items: center` on a
+   * scroll container overflows it equally in both directions, and overflow above
+   * the top edge cannot be scrolled to — the top of a long modal was simply
+   * unreachable. Auto margins centre identically while there is room, then
+   * collapse to 0 when there is not, so a tall panel pins to the top and scrolls.
+   *
+   * The `max-height: calc(100vh - 48px)` that used to be here is gone with it:
+   * capping the panel while it keeps `overflow: visible` (which it must, for
+   * popovers) did not make long content scroll — it pushed it straight out
+   * through the rounded border and over the backdrop. In this mode the dialog's
+   * own `overflow-y: auto` is what a tall modal scrolls with.
+   */
+  margin: auto;
+}
+
+/* ── Scroll behaviour ─────────────────────────────────────────────────────── */
+/*
+ * By default the whole dialog scrolls, so a long modal behaves like a page.
+ * `scrollBody` instead pins the header and footer and scrolls only the middle.
+ */
+.uilib-modal--scroll-body {
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+}
+
+/* No `centered` companion rule is needed: once flex free space goes to an auto
+   margin, the alignment properties have no effect on that axis, so the panel's
+   `margin: auto` already centres it here. */
+
+.uilib-modal--scroll-body .uilib-modal__panel {
+  /* This mode keeps the cap. It is the mode that clips and scrolls internally,
+     so a bounded panel is the whole point rather than a source of spill. The
+     48px is the dialog's own vertical padding; see the note on `height` above
+     for why the second declaration switches to `dvh`. On a phone the `100vh`
+     version overshot, which pushed the pinned footer under the URL bar — the
+     one part of a scrollBody modal that must always stay reachable. */
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  /*
+   * scrollBody is the one mode that must clip, so the scrolling body stays
+   * inside the rounded panel. Consequence: an in-flow popover opened inside a
+   * scrollBody modal WILL be clipped. Use the default scroll mode for dialogs
+   * containing an Autocomplete.
+   */
+  overflow: hidden;
+}
+
+.uilib-modal--scroll-body .uilib-modal__body {
+  overflow-y: auto;
+  /* Stops a flick at the end of the list from scrolling the page behind. */
+  overscroll-behavior: contain;
+}
+
+/* ── Sections ─────────────────────────────────────────────────────────────── */
+.uilib-modal__header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  flex: 0 0 auto;
+  /*
+   * Symmetric with the body and footer, so the title's left edge and the close
+   * button share the 20px content column.
+   *
+   * `justify-content: space-between` is deliberately absent. With no `title`
+   * the close button is the header's only child, and space-between parks a lone
+   * item at the main-start — putting the ✕ on the left. The button pushes
+   * itself over with `margin-left: auto` instead, which holds either way.
+   */
+  padding: 16px 20px 0;
+}
+
+/*
+ * A header or description resting straight on the footer — a confirmation with
+ * no body, which is the common shape for `alertdialog` — would otherwise sit
+ * flush against the footer's divider. Whatever is above the footer owns the gap.
+ */
+.uilib-modal__header:has(+ .uilib-modal__footer) {
+  padding-bottom: 16px;
+}
+
+.uilib-modal__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 620;
+  line-height: 1.35;
+}
+
+.uilib-modal__description {
+  /* The bottom margin matters when nothing follows the description but a footer,
+     or nothing follows it at all — with 0 it touched the divider / panel edge. */
+  margin: 6px 20px 16px;
+  color: var(--uilib-text-muted);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* The description now owns the gap beneath it, so the body must not add a second
+   one. Same collapse as `header + body` in Card. */
+.uilib-modal__description + .uilib-modal__body {
+  padding-top: 0;
+}
+
+.uilib-modal__body {
+  flex: 1 1 auto;
+  padding: 16px 20px;
+}
+
+.uilib-modal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: 0 0 auto;
+  padding: 14px 20px;
+  border-top: 1px solid var(--uilib-border);
+  background: var(--uilib-surface);
+}
+
+.uilib-modal__close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  /* Holds the ✕ at the right edge whether or not there is a title beside it. */
+  margin-left: auto;
+  /*
+   * Two optical corrections, both because the 28px hit area is much larger than
+   * the ✕ inside it (the glyph sits 10.5px in from the box edge):
+   *
+   *   right -8px — lands the glyph ~2px inside the 20px content column instead
+   *                of 6.5px inside it, so it reads as aligned with the footer
+   *                buttons. The box still clears the panel's 12px corner.
+   *   top   -2px — centres the 28px box on the title's first line
+   *                (18px x 1.35 = 24.3px). Plain `flex-start` hung it ~2px low,
+   *                and `align-items: center` is not an option because it would
+   *                mis-centre against a title that wraps to two lines.
+   */
+  margin-top: -2px;
+  margin-right: -8px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--uilib-radius-sm);
+  background: transparent;
+  color: var(--uilib-text-muted);
+  cursor: pointer;
+}
+
+.uilib-modal__close:hover {
+  background: var(--uilib-surface-hover);
+  color: var(--uilib-text);
+}
+
+.uilib-modal__close:focus-visible {
+  outline: none;
+  box-shadow: var(--uilib-ring);
+}
+
+/* ── Animation ────────────────────────────────────────────────────────────── */
+/*
+ * Progressive enhancement, deliberately.
+ *
+ * Animating a <dialog> in and out needs `@starting-style` plus
+ * `transition-behavior: allow-discrete`, because `display` and the top layer are
+ * discrete properties. Browsers without those simply show and hide instantly —
+ * which is a perfectly acceptable modal — so no fallback is needed.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .uilib-modal__panel {
+    transition:
+      opacity 160ms ease,
+      transform 160ms ease;
+  }
+
+  .uilib-modal:not([open]) .uilib-modal__panel {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.98);
+  }
+
+  @starting-style {
+    .uilib-modal[open] .uilib-modal__panel {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.98);
+    }
+  }
+
+  /*
+   * A centred panel scales in place instead of drifting. The -8px works for the
+   * default because that modal sits near the top and so has an edge to fall
+   * from; on something anchored dead centre the same drift just reads as the
+   * modal settling slightly off-target. These two rules carry the same
+   * specificity as the pair above, so they have to stay below them to win.
+   */
+  .uilib-modal--centered:not([open]) .uilib-modal__panel {
+    transform: scale(0.96);
+  }
+
+  @starting-style {
+    .uilib-modal--centered[open] .uilib-modal__panel {
+      transform: scale(0.96);
+    }
+  }
+
+  .uilib-modal {
+    transition:
+      overlay 160ms ease allow-discrete,
+      display 160ms ease allow-discrete;
+  }
+
+  .uilib-modal::backdrop {
+    transition:
+      background-color 160ms ease,
+      overlay 160ms ease allow-discrete,
+      display 160ms ease allow-discrete;
+  }
+
+  @starting-style {
+    .uilib-modal[open]::backdrop {
+      background-color: rgb(0 0 0 / 0);
+    }
+  }
+
+  /*
+   * The state the exit runs TOWARD. `@starting-style` only describes the way in,
+   * and a transition still needs somewhere to go on the way out — without this
+   * the dim held full strength for the entire 160ms and then blinked out when
+   * `display` finally flipped, so the panel faded away behind a backdrop that
+   * never lifted. Only the close felt wrong, which is what made it easy to miss.
+   */
+  .uilib-modal:not([open])::backdrop {
+    background-color: rgb(0 0 0 / 0);
+  }
+}

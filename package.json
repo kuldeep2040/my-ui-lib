@@ -1,0 +1,108 @@
+{
+  "name": "@ks/my-ui-lib",
+  "version": "0.1.0",
+  "description": "Accessible, themeable React components with zero runtime dependencies.",
+  "keywords": [
+    "react",
+    "components",
+    "ui",
+    "design-system",
+    "accessible",
+    "a11y",
+    "typescript",
+    "css-variables"
+  ],
+  "author": "Kuldeep Singh (https://github.com/kuldeep2040)",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kuldeep2040/my-ui-lib.git"
+  },
+  "homepage": "https://github.com/kuldeep2040/my-ui-lib#readme",
+  "bugs": {
+    "url": "https://github.com/kuldeep2040/my-ui-lib/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "type": "module",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "require": {
+        "types": "./dist/index.d.cts",
+        "default": "./dist/index.cjs"
+      }
+    },
+    "./styles.css": "./dist/styles.css",
+    "./tokens.css": "./dist/tokens.css",
+    "./*/styles.css": "./dist/*/styles.css",
+    "./*": {
+      "import": {
+        "types": "./dist/*/index.d.ts",
+        "default": "./dist/*/index.js"
+      },
+      "require": {
+        "types": "./dist/*/index.d.cts",
+        "default": "./dist/*/index.cjs"
+      }
+    }
+  },
+  "files": [
+    "dist",
+    "src",
+    "!src/**/*.test.*"
+  ],
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "build": "tsup && npm run build:css",
+    "build:css": "node scripts/build-css.mjs",
+    "dev": "npm run build:css && tsup --watch",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint . --cache --cache-location node_modules/.cache/eslint/",
+    "lint:fix": "eslint . --cache --cache-location node_modules/.cache/eslint/ --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "new:component": "node scripts/new-component.mjs",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
+    "check:fast": "npm run typecheck && npm run test",
+    "prepublishOnly": "npm run build"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.13.0",
+    "@testing-library/jest-dom": "^7.0.0",
+    "@testing-library/react": "^16.3.2",
+    "@testing-library/user-event": "^14.6.1",
+    "@types/react": "^18.3.0",
+    "eslint": "^9.13.0",
+    "eslint-config-prettier": "^9.1.0",
+    "eslint-plugin-jsx-a11y": "^6.10.0",
+    "eslint-plugin-react": "^7.37.0",
+    "eslint-plugin-react-hooks": "^5.0.0",
+    "jsdom": "^29.1.1",
+    "prettier": "^3.3.0",
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0",
+    "tsup": "^8.0.0",
+    "typescript": "^5.4.0",
+    "typescript-eslint": "^8.11.0",
+    "vitest": "^4.1.10"
+  }
+}

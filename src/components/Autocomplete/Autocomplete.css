@@ -1,0 +1,182 @@
+/*
+ * Autocomplete — only what is unique to it lives here.
+ *
+ * The bordered shell (`.uilib-control*`), the label/description/error layout
+ * (`.uilib-field*`) and `.uilib-sr-only` are shared with Input and Field, so they
+ * live in src/base.css. See the comment at the top of that file for why.
+ */
+
+/*
+ * The positioning context for the listbox. Zero-dependency popovers are
+ * in-flow: the listbox is absolutely positioned against this wrapper.
+ */
+.uilib-ac {
+  position: relative;
+  display: inline-block;
+}
+
+.uilib-ac--block {
+  display: block;
+  width: 100%;
+}
+
+/* Chips wrap onto new lines, so the shell must grow rather than clip. */
+.uilib-ac__control {
+  flex-wrap: wrap;
+  height: auto;
+}
+
+/* ── Chips (multi-select) ─────────────────────────────────────────────────── */
+.uilib-ac__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.uilib-ac__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 16em;
+  padding: 1px 2px 1px 8px;
+  border-radius: var(--uilib-radius-pill);
+  background: var(--uilib-chip-bg);
+  color: var(--uilib-chip-text);
+  font-size: 0.86em;
+  line-height: 1.5;
+}
+
+.uilib-ac__chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.uilib-ac__chip-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.35em;
+  height: 1.35em;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.uilib-ac__chip-remove:hover {
+  background: color-mix(in srgb, currentColor 18%, transparent);
+}
+
+/* ── Toggle chevron ───────────────────────────────────────────────────────── */
+.uilib-ac__toggle svg {
+  transition: transform 120ms ease;
+}
+
+/* Rotated while the listbox is open. */
+.uilib-ac[data-open='true'] .uilib-ac__toggle svg {
+  transform: rotate(180deg);
+}
+
+/* ── Listbox ──────────────────────────────────────────────────────────────── */
+.uilib-ac__listbox {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 4px);
+  right: 0;
+  left: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  list-style: none;
+  background: var(--uilib-surface-raised);
+  border: 1px solid var(--uilib-border);
+  border-radius: var(--uilib-radius);
+  box-shadow: var(--uilib-shadow-popover);
+  /* Stops a scroll at the end of the list from scrolling the page behind it. */
+  overscroll-behavior: contain;
+}
+
+/* Flipped above the control when there isn't room below. */
+.uilib-ac__listbox--up {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+/* ── Options ──────────────────────────────────────────────────────────────── */
+.uilib-ac__option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: var(--uilib-radius-sm);
+  color: var(--uilib-text);
+  cursor: pointer;
+  /* Long labels truncate rather than widening the popover. */
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/*
+ * One highlight for both mouse and keyboard. `--active` is driven by
+ * aria-activedescendant, and hovering also sets it, so there is never a moment
+ * with two rows looking selected.
+ */
+.uilib-ac__option--active {
+  background: var(--uilib-surface-active);
+}
+
+.uilib-ac__option--selected {
+  font-weight: 500;
+  color: var(--uilib-primary);
+}
+
+/* A checkmark on selected rows, so selection doesn't rely on colour alone. */
+.uilib-ac__option--selected::after {
+  content: '✓';
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.uilib-ac__option--disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/* Disabled options are skipped by the keyboard, so never show them highlighted. */
+.uilib-ac__option--disabled.uilib-ac__option--active {
+  background: transparent;
+}
+
+/* ── Groups ───────────────────────────────────────────────────────────────── */
+.uilib-ac__group-label {
+  padding: 6px 8px 2px;
+  color: var(--uilib-text-muted);
+  font-size: 0.8em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+/* ── Messages (loading / empty) ───────────────────────────────────────────── */
+.uilib-ac__message {
+  padding: 8px;
+  color: var(--uilib-text-muted);
+  text-align: center;
+}
+
+/* ── Create row ───────────────────────────────────────────────────────────── */
+.uilib-ac__create {
+  color: var(--uilib-primary);
+}
+
+.uilib-ac__create::after {
+  /* Cancel the selected-row checkmark if both classes ever coincide. */
+  content: none;
+}

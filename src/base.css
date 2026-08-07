@@ -1,0 +1,206 @@
+/*
+ * Shared primitives — styles used by MORE THAN ONE component.
+ *
+ * Why these live here rather than in a component folder: each per-component
+ * stylesheet (`my-ui-lib/input/styles.css`) must render correctly on its own.
+ * If Autocomplete reused a class defined in Input.css, importing only
+ * Autocomplete's CSS would silently render it unstyled. Anything genuinely
+ * shared therefore belongs in this file, which is emitted into every output.
+ *
+ * Kept deliberately small. Anything used by exactly one component belongs in
+ * that component's own stylesheet.
+ *
+ * Contents:
+ *   .uilib-sr-only   visually hidden, still announced
+ *   .uilib-field     label / description / error layout  (Field, Input, Autocomplete)
+ *   .uilib-control   the bordered input shell            (Input, Autocomplete)
+ */
+
+/* ── Visually hidden ──────────────────────────────────────────────────────
+ * Used for live regions (Autocomplete announces its result count this way) and
+ * for labels that are visually implied but must exist in the accessibility
+ * tree. `display: none` and `visibility: hidden` would remove it from that tree
+ * entirely, which is the opposite of what's wanted — hence the clip-rect.
+ */
+.uilib-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ── Field: label, description, control, error ───────────────────────────── */
+.uilib-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font: inherit;
+  color: var(--uilib-text);
+}
+
+.uilib-field--block {
+  width: 100%;
+}
+
+.uilib-field__label {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.uilib-field__required {
+  margin-left: 2px;
+  color: var(--uilib-danger);
+}
+
+.uilib-field__description {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--uilib-text-muted);
+}
+
+.uilib-field__error {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--uilib-danger);
+}
+
+/* ── Control: the bordered shell wrapping an editable area ────────────────
+ * Shared by Input (one text field) and Autocomplete (chips + text field +
+ * buttons). The shell owns the border, background and focus ring; the inner
+ * field is transparent and borderless so the whole shell reads as one control.
+ */
+.uilib-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  background: var(--uilib-surface-sunken);
+  border: 1px solid var(--uilib-border-strong);
+  border-radius: var(--uilib-radius);
+  color: var(--uilib-text);
+  cursor: text;
+}
+
+.uilib-control:hover:not(.uilib-control--disabled) {
+  border-color: var(--uilib-border-hover);
+}
+
+/*
+ * :focus-within, not :focus — focus actually lands on the inner <input>, but
+ * the ring must appear around the whole shell.
+ */
+.uilib-control:focus-within {
+  border-color: var(--uilib-primary);
+  box-shadow: var(--uilib-ring);
+}
+
+.uilib-control--sm {
+  min-height: 30px;
+  padding: 2px 8px;
+  font-size: 14px;
+}
+.uilib-control--md {
+  min-height: 38px;
+  padding: 4px 10px;
+  font-size: 15px;
+}
+.uilib-control--lg {
+  min-height: 46px;
+  padding: 6px 12px;
+  font-size: 17px;
+}
+
+.uilib-control--invalid {
+  border-color: var(--uilib-border-invalid);
+}
+.uilib-control--invalid:focus-within {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uilib-danger) 35%, transparent);
+}
+
+.uilib-control--disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+  background: var(--uilib-surface-hover);
+}
+
+.uilib-control--block {
+  display: flex;
+  width: 100%;
+}
+
+/* The actual editable element. Transparent so the shell provides the visuals. */
+.uilib-control__field {
+  flex: 1 1 auto;
+  /* Without min-width:0 a flex item refuses to shrink below its content, so a
+     long value would push the shell wider than its container. */
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.uilib-control__field:focus {
+  /* The shell draws the ring instead. */
+  outline: none;
+}
+
+.uilib-control__field::placeholder {
+  color: var(--uilib-text-muted);
+  opacity: 1;
+}
+
+.uilib-control__field:disabled {
+  cursor: not-allowed;
+}
+
+/*
+ * Icon / text slots. pointer-events:none so clicking an adornment focuses the
+ * field beneath it rather than doing nothing; interactive children opt back in.
+ */
+.uilib-control__section {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  color: var(--uilib-text-muted);
+  pointer-events: none;
+}
+
+/* Reset for the small buttons that live in a section (clear, reveal, toggle). */
+.uilib-control__action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  border-radius: var(--uilib-radius-sm);
+  background: transparent;
+  color: var(--uilib-text-muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.uilib-control__action:hover {
+  background: var(--uilib-surface-hover);
+  color: var(--uilib-text);
+}
+
+.uilib-control__action:focus-visible {
+  outline: none;
+  box-shadow: var(--uilib-ring);
+}

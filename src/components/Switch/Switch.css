@@ -1,0 +1,227 @@
+/*
+ * Switch — consumes tokens only; defines no raw colours of its own.
+ *
+ * The label/description/error layout comes from `.uilib-field*` in base.css.
+ * Only the control itself lives here.
+ *
+ * As with Checkbox, the entire visual state machine is CSS reacting to the real
+ * input's own pseudo-classes (:checked, :disabled, :focus-visible) through a
+ * sibling selector. Nothing depends on a JS-applied state class, so the track
+ * cannot render out of sync with the control it stands for.
+ */
+
+.uilib-switch {
+  display: inline-flex;
+  /* flex-start, not center: a label that wraps to two lines should keep its
+     track beside the FIRST line, not floating at the midpoint of the block. */
+  align-items: flex-start;
+  gap: 10px;
+  font: inherit;
+  color: var(--uilib-text);
+  cursor: pointer;
+
+  /* Gap between the thumb and the track's edge, constant across sizes — this is
+     what makes the small switch read as the same object as the large one. */
+  --uilib-switch-inset: 2px;
+}
+
+.uilib-switch--label-end {
+  flex-direction: row;
+}
+
+/*
+ * row-reverse rather than `order` on the children: this leaves the DOM order
+ * alone, and the DOM order is what assistive tech reads and what the
+ * `input + track` sibling selectors below depend on.
+ */
+.uilib-switch--label-start {
+  flex-direction: row-reverse;
+}
+
+/* Pushes the label and the track to opposite edges — the settings-row look. */
+.uilib-switch--block {
+  justify-content: space-between;
+  width: 100%;
+}
+
+/*
+ * Per-size geometry as two custom properties, so the track, the thumb, the
+ * thumb's travel and the optical alignment all follow from one pair of numbers.
+ */
+.uilib-switch--sm {
+  --uilib-switch-h: 16px;
+  --uilib-switch-w: 28px;
+  font-size: 14px;
+}
+.uilib-switch--md {
+  --uilib-switch-h: 20px;
+  --uilib-switch-w: 36px;
+  font-size: 15px;
+}
+.uilib-switch--lg {
+  --uilib-switch-h: 24px;
+  --uilib-switch-w: 44px;
+  font-size: 17px;
+}
+
+/*
+ * The positioning context for the hidden input, and the thing the flex row lays
+ * out — so the input travels with the track when the row is reversed.
+ */
+.uilib-switch__control {
+  position: relative;
+  flex: 0 0 auto;
+  /* Centre the track on the label's first line rather than its top edge. 1.4 is
+     the label's line-height below; max() keeps it from going negative if a
+     consumer sets a font smaller than the track. */
+  margin-top: max(0px, calc((1.4em - var(--uilib-switch-h)) / 2));
+}
+
+/*
+ * The real control: present, focusable and submittable, just not painted.
+ *
+ * Not `display: none` or `visibility: hidden` — either removes it from the
+ * accessibility tree and the tab order, which is precisely what it is here to
+ * provide. Stretched over the track so native behaviours anchored to the
+ * control's own position (validation bubbles, some AT cursors) land on it.
+ */
+.uilib-switch__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.uilib-switch__track {
+  display: block;
+  box-sizing: border-box;
+  width: var(--uilib-switch-w);
+  height: var(--uilib-switch-h);
+  padding: var(--uilib-switch-inset);
+  border-radius: var(--uilib-radius-pill);
+  background: var(--uilib-border-strong);
+  transition: background-color 140ms ease;
+}
+
+.uilib-switch__thumb {
+  display: block;
+  width: calc(var(--uilib-switch-h) - 2 * var(--uilib-switch-inset));
+  height: calc(var(--uilib-switch-h) - 2 * var(--uilib-switch-inset));
+  border-radius: 50%;
+  background: var(--uilib-surface);
+  /* A raised knob, which is also what keeps it legible against the pale
+     off-state track in light mode. */
+  box-shadow: var(--uilib-shadow-card);
+  transition: transform 140ms ease;
+}
+
+.uilib-switch__label {
+  /* Matches the line-height assumed by the control's margin-top above. */
+  line-height: 1.4;
+}
+
+/*
+ * Helper text under the row, indented to start under the LABEL rather than the
+ * track, so it reads as belonging to the label instead of as a new column. Each
+ * offset is the track width plus the row's 10px gap.
+ *
+ * Written per size rather than derived from `--uilib-switch-w`: that property is
+ * declared on the label, and this paragraph is the label's sibling, so it is out
+ * of the property's inheritance reach. The adjacent-sibling selector is what
+ * picks the right one up.
+ *
+ * Only for `label-end`. With the label first there is nothing to clear, and an
+ * indent would push the text away from the edge it should line up with.
+ */
+.uilib-switch--label-end.uilib-switch--sm + .uilib-switch__description {
+  margin-left: 38px;
+}
+.uilib-switch--label-end.uilib-switch--md + .uilib-switch__description {
+  margin-left: 46px;
+}
+.uilib-switch--label-end.uilib-switch--lg + .uilib-switch__description {
+  margin-left: 54px;
+}
+
+/* ── State ────────────────────────────────────────────────────────────────── */
+
+.uilib-switch:hover .uilib-switch__input:enabled + .uilib-switch__track {
+  background: var(--uilib-border-hover);
+}
+
+.uilib-switch__input:checked + .uilib-switch__track {
+  background: var(--uilib-primary);
+}
+
+.uilib-switch:hover
+  .uilib-switch__input:enabled:checked
+  + .uilib-switch__track {
+  background: var(--uilib-primary-hover);
+}
+
+/*
+ * On/off is conveyed by the thumb's POSITION, not only by the track's colour, so
+ * the state survives both a colour-blind reader and forced-colors mode.
+ *
+ * The travel is `width - height`: the thumb is `height - 2*inset` wide and stops
+ * `inset` from the far end, so those two terms cancel out.
+ */
+.uilib-switch__input:checked + .uilib-switch__track .uilib-switch__thumb {
+  transform: translateX(calc(var(--uilib-switch-w) - var(--uilib-switch-h)));
+}
+
+/* Keyboard focus only — avoids the ring on mouse clicks. */
+.uilib-switch__input:focus-visible + .uilib-switch__track {
+  box-shadow: var(--uilib-ring);
+}
+
+.uilib-switch--invalid .uilib-switch__track {
+  /* box-shadow rather than a border: a border would change the track's box and
+     shift the thumb's travel by two pixels between valid and invalid. */
+  box-shadow: 0 0 0 1px var(--uilib-border-invalid);
+}
+
+.uilib-switch--invalid
+  .uilib-switch__input:focus-visible
+  + .uilib-switch__track {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uilib-danger) 35%, transparent);
+}
+
+.uilib-switch--disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/*
+ * The thumb slides, which is real motion rather than a colour fade — so unlike
+ * the rest of the library's transitions this one is worth turning off for anyone
+ * who has asked for less of it. The switch still changes state; it just arrives
+ * there directly.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .uilib-switch__track,
+  .uilib-switch__thumb {
+    transition: none;
+  }
+}
+
+/*
+ * Windows high-contrast mode replaces every author colour, so the track's
+ * on/off background is flattened to one system colour. The thumb's position
+ * still carries the state — all that is needed here is bounds you can see and a
+ * thumb that does not dissolve into the track.
+ */
+@media (forced-colors: active) {
+  .uilib-switch__track {
+    border: 1px solid ButtonBorder;
+  }
+
+  .uilib-switch__thumb {
+    forced-color-adjust: none;
+    background: ButtonText;
+    box-shadow: none;
+  }
+}

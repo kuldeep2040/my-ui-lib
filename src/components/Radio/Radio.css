@@ -1,0 +1,220 @@
+/*
+ * Radio — consumes tokens only; defines no raw colours of its own.
+ *
+ * Structurally identical to Checkbox (hidden native input + sibling box painted
+ * by CSS from the input's own pseudo-classes); the box is round and holds a dot
+ * rather than a tick. The two are kept as separate stylesheets rather than a
+ * shared `.uilib-choice` base because a per-component stylesheet must stand
+ * alone — sharing would mean moving the base into base.css, and it is used by
+ * exactly two components that may yet diverge.
+ */
+
+/* ── The fieldset wrapping a group ────────────────────────────────────────
+ * A <fieldset> arrives with a border, padding, margins and — the one that
+ * actually breaks layouts — `min-inline-size: min-content`, which stops it
+ * shrinking inside a flex or grid parent.
+ */
+.uilib-radio-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font: inherit;
+  color: var(--uilib-text);
+}
+
+/* The <legend>. Its default inline padding would misalign it with the options. */
+.uilib-radio-fieldset > .uilib-field__label {
+  padding: 0;
+  margin-bottom: 6px;
+}
+
+.uilib-radio-fieldset > .uilib-field__description {
+  /* Sits between the legend and the options, so it owns the gap below it. */
+  margin: -2px 0 8px;
+}
+
+.uilib-radio-fieldset > .uilib-field__error {
+  margin-top: 8px;
+}
+
+/* ── The options themselves ───────────────────────────────────────────────── */
+.uilib-radio-group {
+  display: flex;
+  gap: 8px;
+}
+
+.uilib-radio-group--vertical {
+  flex-direction: column;
+}
+
+.uilib-radio-group--horizontal {
+  flex-direction: row;
+  /* Wraps rather than overflowing when the options outgrow one line. */
+  flex-wrap: wrap;
+  column-gap: 16px;
+}
+
+.uilib-radio {
+  /* Anchors the visually-hidden input over the box it stands in for. */
+  position: relative;
+  display: inline-flex;
+  /* flex-start, not center: a label that wraps to two lines should keep its
+     dot beside the FIRST line, not floating at the midpoint of the block. */
+  align-items: flex-start;
+  gap: 8px;
+  font: inherit;
+  color: var(--uilib-text);
+  cursor: pointer;
+}
+
+/*
+ * Per-size geometry, declared once as a custom property so the input, the box
+ * and the optical alignment below all stay in step from a single number.
+ */
+.uilib-radio--sm {
+  --uilib-radio-size: 16px;
+  font-size: 14px;
+}
+.uilib-radio--md {
+  --uilib-radio-size: 18px;
+  font-size: 15px;
+}
+.uilib-radio--lg {
+  --uilib-radio-size: 22px;
+  font-size: 17px;
+}
+
+/*
+ * The real control: present, focusable and submittable, just not painted.
+ * See the equivalent note in Checkbox.css for why it is not `display: none`.
+ */
+.uilib-radio__input {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--uilib-radio-size);
+  height: var(--uilib-radio-size);
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.uilib-radio__box {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: var(--uilib-radio-size);
+  height: var(--uilib-radio-size);
+  /* Centre the box on the label's first line rather than its top edge. 1.4 is
+     the label's line-height below; max() keeps it from going negative if a
+     consumer sets a font smaller than the box. */
+  margin-top: max(0px, calc((1.4em - var(--uilib-radio-size)) / 2));
+  background: var(--uilib-surface-sunken);
+  border: 1px solid var(--uilib-border-strong);
+  /* The one visual difference from Checkbox that carries meaning: round means
+     "pick exactly one", square means "pick any". */
+  border-radius: var(--uilib-radius-pill);
+  /*
+   * The dot inherits this. Primary rather than the inverse text colour, because
+   * selection is drawn as a RING with a coloured dot rather than as a filled
+   * disc: at this size a filled disc with a small light speck in it reads as a
+   * blob, and the speck is the first thing to disappear on a low-quality
+   * display. The ring keeps the box light in both themes and lets the dot
+   * carry the colour.
+   */
+  color: var(--uilib-primary);
+}
+
+.uilib-radio__dot {
+  /* Half the box. Smaller than this and the dot stops registering as "filled"
+     at sm, which is the size most likely to appear in a dense form. */
+  width: 50%;
+  height: 50%;
+  border-radius: var(--uilib-radius-pill);
+  background: currentColor;
+  /* Grown from nothing on selection; `transform` rather than width/height so it
+     scales from its own centre and never reflows the row. */
+  transform: scale(0);
+}
+
+.uilib-radio__label {
+  /* Matches the line-height assumed by the box's margin-top above. */
+  line-height: 1.4;
+}
+
+/* Per-option helper text, indented under the label. See the equivalent note in
+   Checkbox.css for why the offsets are written out per size. */
+.uilib-radio--sm + .uilib-radio__description {
+  margin-left: 24px;
+}
+.uilib-radio--md + .uilib-radio__description {
+  margin-left: 26px;
+}
+.uilib-radio--lg + .uilib-radio__description {
+  margin-left: 30px;
+}
+
+/* ── State ────────────────────────────────────────────────────────────────── */
+
+.uilib-radio:hover .uilib-radio__input:enabled + .uilib-radio__box {
+  border-color: var(--uilib-border-hover);
+}
+
+/* Keyboard focus only — avoids the ring on mouse clicks. */
+.uilib-radio__input:focus-visible + .uilib-radio__box {
+  border-color: var(--uilib-primary);
+  box-shadow: var(--uilib-ring);
+}
+
+/*
+ * Selection thickens the ring rather than flooding the box. The outer size is
+ * unchanged (border-box), so nothing in the row shifts — only the inner area the
+ * dot is sized against, which is why the dot is a percentage and not a fixed px.
+ */
+.uilib-radio__input:checked + .uilib-radio__box {
+  border-color: var(--uilib-primary);
+  border-width: 2px;
+}
+
+.uilib-radio__input:checked + .uilib-radio__box .uilib-radio__dot {
+  transform: scale(1);
+}
+
+.uilib-radio--invalid .uilib-radio__box {
+  border-color: var(--uilib-border-invalid);
+}
+
+.uilib-radio--invalid .uilib-radio__input:focus-visible + .uilib-radio__box {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--uilib-danger) 35%, transparent);
+}
+
+.uilib-radio--disabled {
+  opacity: var(--uilib-disabled-opacity);
+  cursor: not-allowed;
+}
+
+/*
+ * Windows high-contrast mode replaces every author colour, so the dot — the only
+ * thing distinguishing selected from unselected — would otherwise be repainted to
+ * match the box it sits in and disappear. The thicker checked border survives on
+ * its own, since the system palette keeps borders visible.
+ */
+@media (forced-colors: active) {
+  .uilib-radio__dot {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+}
+
+/*
+ * The dot's scale is the only motion here, and it is purely decorative — so it
+ * is opted INTO rather than out of, matching Modal.css.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  .uilib-radio__dot {
+    transition: transform 120ms ease;
+  }
+}

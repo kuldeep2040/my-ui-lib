@@ -1,0 +1,10 @@
+node_modules
+dist
+*.tgz
+# Uppercase to match the real filename. macOS is case-insensitive so the old
+# lowercase pattern appeared to work here, but CI runs on Linux, where it
+# would not have matched and the file would have been committed.
+CLAUDE.md
+.DS_Store
+# Local screenshots, not part of the published package.
+shot-*.png

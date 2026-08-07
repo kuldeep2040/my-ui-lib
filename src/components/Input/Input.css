@@ -1,0 +1,45 @@
+/*
+ * Input — only what is unique to Input lives here.
+ *
+ * The bordered shell (`.uilib-control*`) and the label/description/error layout
+ * (`.uilib-field*`) are shared with Autocomplete, so they live in src/base.css.
+ * See the comment at the top of that file for why.
+ */
+
+/*
+ * Read-only reads as "not editable" without the full dimming of `disabled`,
+ * which would wrongly suggest the value is unavailable.
+ */
+.uilib-input--readonly {
+  background: var(--uilib-surface-hover);
+  cursor: default;
+}
+
+.uilib-input--readonly .uilib-control__field {
+  cursor: default;
+}
+
+/*
+ * Number inputs: hide the native spinners. They are tiny, unstyleable, and
+ * inconsistent between browsers — the field reads better without them.
+ */
+.uilib-control__field[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+.uilib-control__field[type='number']::-webkit-outer-spin-button,
+.uilib-control__field[type='number']::-webkit-inner-spin-button {
+  margin: 0;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+/*
+ * Search inputs: hide WebKit's built-in clear button, since `clearable` provides
+ * a styled one and two clear buttons is obviously wrong.
+ */
+.uilib-control__field[type='search']::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}

@@ -1,0 +1,165 @@
+/* Alert — consumes tokens only; defines no raw colours of its own. */
+
+/*
+ * Each severity sets two local custom properties and nothing else. Every rule
+ * below then refers to `--uilib-alert-accent` / `--uilib-alert-bg`, so the fill
+ * variants, the icon tint, the dismiss hover and the focus ring are written once
+ * instead of four times each. The alternative — a selector per severity per
+ * feature — is a dozen near-identical blocks that drift apart the first time one
+ * of them is edited.
+ *
+ * `danger` reuses the existing --uilib-danger pair, which Input and Field
+ * already use for validation, so an error alert matches an invalid field.
+ */
+.uilib-alert {
+  display: flex;
+  /* flex-start, not center: with two lines of text the icon belongs beside the
+     first line, not floating at the block's midpoint. */
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--uilib-radius);
+  color: var(--uilib-text);
+  font: inherit;
+  line-height: 1.5;
+}
+
+.uilib-alert--info {
+  --uilib-alert-accent: var(--uilib-info);
+  --uilib-alert-bg: var(--uilib-info-subtle);
+}
+
+.uilib-alert--success {
+  --uilib-alert-accent: var(--uilib-success);
+  --uilib-alert-bg: var(--uilib-success-subtle);
+}
+
+.uilib-alert--warning {
+  --uilib-alert-accent: var(--uilib-warning);
+  --uilib-alert-bg: var(--uilib-warning-subtle);
+}
+
+.uilib-alert--danger {
+  --uilib-alert-accent: var(--uilib-danger);
+  --uilib-alert-bg: var(--uilib-danger-subtle);
+}
+
+/* ── Fill ─────────────────────────────────────────────────────────────────── */
+.uilib-alert--subtle {
+  background: var(--uilib-alert-bg);
+  /* A hairline of the accent rather than --uilib-border: a neutral grey edge on
+     a tinted panel reads as a smudge instead of a boundary. */
+  border-color: color-mix(in srgb, var(--uilib-alert-accent) 22%, transparent);
+}
+
+.uilib-alert--outline {
+  background: var(--uilib-surface);
+  border-color: color-mix(in srgb, var(--uilib-alert-accent) 55%, transparent);
+}
+
+/* ── Size ─────────────────────────────────────────────────────────────────── */
+.uilib-alert--sm {
+  gap: 8px;
+  padding: 8px 10px;
+  font-size: 13px;
+}
+
+.uilib-alert--md {
+  padding: 12px 14px;
+  font-size: 15px;
+}
+
+/* ── Icon ─────────────────────────────────────────────────────────────────── */
+.uilib-alert__icon {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.15em;
+  height: 1.15em;
+  /* Sits the glyph on the first line's optical centre: the line box is 1.5em and
+     the glyph 1.15em, so half the difference belongs above it. */
+  margin-top: 0.175em;
+  color: var(--uilib-alert-accent);
+}
+
+.uilib-alert__icon > svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* ── Content ──────────────────────────────────────────────────────────────── */
+.uilib-alert__content {
+  flex: 1 1 auto;
+  /* Without min-width:0 a long unbroken string (a URL, a stack frame) refuses to
+     shrink and pushes the panel wider than its container. */
+  min-width: 0;
+}
+
+.uilib-alert__title {
+  margin: 0 0 2px;
+  font-weight: 600;
+  /*
+   * --uilib-text, deliberately not the severity accent. Tinting the title is the
+   * obvious move and it fails contrast: the accents land around 4:1 against
+   * their own subtle background, which is fine for a 1.15em glyph but under AA
+   * for body-sized text. The icon carries the colour; the title carries the words.
+   */
+  color: var(--uilib-text);
+}
+
+/* A title with no message under it should not leave a trailing gap. */
+.uilib-alert__title:only-child {
+  margin-bottom: 0;
+}
+
+.uilib-alert__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* ── Dismiss ──────────────────────────────────────────────────────────────── */
+/*
+ * Not the shared .uilib-control__action from base.css: that hovers to
+ * --uilib-surface-hover, a neutral grey that smudges a tinted panel. Tinting the
+ * hover with the accent instead keeps the button reading as part of the alert.
+ */
+.uilib-alert__dismiss {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  padding: 0;
+  border: 0;
+  border-radius: var(--uilib-radius-sm);
+  background: transparent;
+  color: var(--uilib-text-muted);
+  font: inherit;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.uilib-alert__dismiss:hover {
+  background: color-mix(in srgb, var(--uilib-alert-accent) 15%, transparent);
+  color: var(--uilib-text);
+}
+
+/*
+ * Keyboard focus only, so a mouse press leaves no ring behind. The ring is
+ * retinted to the accent rather than using --uilib-ring, on the same grounds as
+ * .uilib-control--invalid:focus-within in base.css: an indigo ring inside a red
+ * panel looks like a bug.
+ */
+.uilib-alert__dismiss:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px
+    color-mix(in srgb, var(--uilib-alert-accent) 35%, transparent);
+}

@@ -7,6 +7,7 @@ tokens.
 ```bash
 npm install @kuldeep2040/my-ui-lib
 ```
+Documentation: https://my-ui-lib-ks.vercel.app/
 
 Built to stay cheap as it grows: adding component number fifty costs the same as
 component number three, because neither the build nor the exports map is
